@@ -1,0 +1,194 @@
+import os
+import zipfile
+
+# إنشاء ملفات المشروع الأساسية
+project_name = "CashierSystem"
+os.makedirs(project_name, exist_ok=True)
+
+# index.html (صفحة تسجيل الدخول)
+index_html = """<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>تسجيل الدخول</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="login-box">
+    <h2>تسجيل الدخول</h2>
+    <input type="text" id="username" placeholder="اسم المستخدم">
+    <input type="password" id="password" placeholder="كلمة المرور">
+    <button onclick="login()">دخول</button>
+    <p id="error"></p>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
+"""
+
+# products.html (صفحة الأصناف)
+products_html = """<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>الأصناف</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h2>قائمة الأصناف</h2>
+  <table border="1" id="productTable">
+    <tr><th>المنتج</th><th>السعر</th></tr>
+    <tr><td>سمك بلطي</td><td>100</td></tr>
+    <tr><td>سمك بوري</td><td>150</td></tr>
+    <tr><td>جمبري</td><td>250</td></tr>
+  </table>
+  <a href="invoice.html">إلى الفاتورة</a>
+</body>
+</html>
+"""
+
+# invoice.html (صفحة الفاتورة)
+invoice_html = """<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>الفاتورة</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h2>إنشاء فاتورة</h2>
+  <label>اختر المنتج:</label>
+  <select id="productSelect" onchange="updatePrice()">
+    <option value="">--اختر--</option>
+    <option value="سمك بلطي">سمك بلطي</option>
+    <option value="سمك بوري">سمك بوري</option>
+    <option value="جمبري">جمبري</option>
+  </select><br>
+  <label>السعر:</label>
+  <input type="text" id="price" readonly><br>
+  <label>الكمية:</label>
+  <input type="number" id="qty" value="1" oninput="calculateTotal()"><br>
+  <label>الإجمالي:</label>
+  <input type="text" id="total" readonly><br>
+  <button onclick="saveInvoice()">حفظ الفاتورة</button>
+  <button onclick="window.print()">طباعة</button><br>
+  <a href="report.html">عرض التقارير</a>
+  <script src="script.js"></script>
+</body>
+</html>
+"""
+
+# report.html (صفحة التقارير)
+report_html = """<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>التقارير</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h2>التقارير</h2>
+  <table border="1" id="reportTable">
+    <tr><th>رقم الفاتورة</th><th>التاريخ</th><th>المنتج</th><th>الكمية</th><th>الإجمالي</th></tr>
+  </table>
+  <a href="invoice.html">إنشاء فاتورة جديدة</a>
+  <script src="script.js"></script>
+</body>
+</html>
+"""
+
+# style.css
+style_css = """body { font-family: Arial; direction: rtl; text-align: center; }
+.login-box { width: 300px; margin: auto; margin-top: 100px; border: 1px solid #ccc; padding: 20px; }
+input, button, select { margin: 5px; padding: 5px; }
+"""
+
+# script.js
+script_js = """
+// المستخدمين
+const users = { "admin": "1234", "omar": "1111" };
+
+function login() {
+  const username = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+  if (users[username] && users[username] === password) {
+    window.location.href = "products.html";
+  } else {
+    document.getElementById("error").innerText = "خطأ في تسجيل الدخول";
+  }
+}
+
+// تحديث السعر
+function updatePrice() {
+  const product = document.getElementById("productSelect").value;
+  let price = 0;
+  if (product === "سمك بلطي") price = 100;
+  if (product === "سمك بوري") price = 150;
+  if (product === "جمبري") price = 250;
+  document.getElementById("price").value = price;
+  calculateTotal();
+}
+
+// حساب الإجمالي
+function calculateTotal() {
+  const price = parseFloat(document.getElementById("price").value) || 0;
+  const qty = parseFloat(document.getElementById("qty").value) || 0;
+  document.getElementById("total").value = price * qty;
+}
+
+// حفظ الفاتورة
+function saveInvoice() {
+  const product = document.getElementById("productSelect").value;
+  const qty = document.getElementById("qty").value;
+  const total = document.getElementById("total").value;
+  const invoice = {
+    id: Date.now(),
+    date: new Date().toLocaleString(),
+    product: product,
+    qty: qty,
+    total: total
+  };
+  let reports = JSON.parse(localStorage.getItem("reports")) || [];
+  reports.push(invoice);
+  localStorage.setItem("reports", JSON.stringify(reports));
+  alert("تم حفظ الفاتورة!");
+}
+
+// عرض التقارير
+window.onload = function() {
+  if (document.getElementById("reportTable")) {
+    let reports = JSON.parse(localStorage.getItem("reports")) || [];
+    const table = document.getElementById("reportTable");
+    reports.forEach(r => {
+      const row = table.insertRow();
+      row.insertCell(0).innerText = r.id;
+      row.insertCell(1).innerText = r.date;
+      row.insertCell(2).innerText = r.product;
+      row.insertCell(3).innerText = r.qty;
+      row.insertCell(4).innerText = r.total;
+    });
+  }
+}
+"""
+
+# كتابة الملفات
+files = {
+    "index.html": index_html,
+    "products.html": products_html,
+    "invoice.html": invoice_html,
+    "report.html": report_html,
+    "style.css": style_css,
+    "script.js": script_js,
+}
+
+for filename, content in files.items():
+    with open(os.path.join(project_name, filename), "w", encoding="utf-8") as f:
+        f.write(content)
+
+# ضغط الملفات في ZIP
+zip_filename = f"{project_name}.zip"
+with zipfile.ZipFile(zip_filename, "w") as zipf:
+    for filename in files.keys():
+        zipf.write(os.path.join(project_name, filename), arcname=filename)
+
+zip_filename
